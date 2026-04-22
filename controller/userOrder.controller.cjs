@@ -288,6 +288,7 @@ exports.getDashboardRecentOrder = async (req, res, next) => {
         createdAt: 1,
         updatedAt: 1,
         paymentMethod: 1,
+        paymentStatus: 1,
         name: 1,
         user: 1,
         totalAmount: 1,
@@ -298,7 +299,6 @@ exports.getDashboardRecentOrder = async (req, res, next) => {
 
   res.status(200).send({
     orders: orders,
-
     totalOrder: totalDoc,
   });
 };

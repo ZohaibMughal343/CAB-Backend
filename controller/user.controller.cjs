@@ -132,7 +132,7 @@ module.exports.loginUser = async (req, res) => {
   if (!email || !password) {
     return res.status(401).json({
       status: 'fail',
-      error: 'Please provide your credentials',
+      message: 'Please provide your credentials',
     });
   }
 
@@ -141,7 +141,7 @@ module.exports.loginUser = async (req, res) => {
   if (!user) {
     return res.status(401).json({
       status: 'fail',
-      error: 'No user found. Please create an account',
+      message: 'No user found. Please create an account',
     });
   }
 
@@ -150,14 +150,14 @@ module.exports.loginUser = async (req, res) => {
   if (!isPasswordValid) {
     return res.status(403).json({
       status: 'fail',
-      error: 'Password is not correct',
+      message: 'Password is not correct',
     });
   }
 
   if (user.status != 'active') {
     return res.status(401).json({
       status: 'fail',
-      error: 'Your account is not active yet.',
+      message: 'Your account is not active yet.',
     });
   }
 
@@ -329,21 +329,32 @@ module.exports.changePassword = async (req, res) => {
 module.exports.updateUser = async (req, res) => {
   const userId = req.user.id;
   const user = await User.findById(userId);
-  if (user) {
-    user.name = req.body.name;
-    user.email = req.body.email;
-    user.phone = req.body.phone;
-    user.address = req.body.address;
-    user.bio = req.body.bio;
-    const updatedUser = await user.save();
-    const token = generateToken(updatedUser);
-    res.status(200).json({
-      status: 'success',
-      message: 'Successfully updated profile',
-      data: {
-        user: updatedUser,
-        token,
-      },
+
+  if (!user) {
+    return res.status(404).json({
+      status: "failed",
+      message: "User not found",
     });
   }
+
+  // Only update fields that were actually sent in the request
+  const allowedFields = ["name", "email", "phone", "address", "bio"];
+
+  allowedFields.forEach((field) => {
+    if (req.body[field] !== undefined) {
+      user[field] = req.body[field];
+    }
+  });
+
+  const updatedUser = await user.save();
+  const token = generateToken(updatedUser);
+
+  res.status(200).json({
+    status: "success",
+    message: "Successfully updated profile",
+    data: {
+      user: updatedUser,
+      token,
+    },
+  });
 };

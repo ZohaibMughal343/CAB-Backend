@@ -16,6 +16,10 @@ const orderSchema = new mongoose.Schema(
     },
     cart: [
       {
+        productId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Product',
+        },
         title: String,
         orderQuantity: Number,
         price: Number,

@@ -7,7 +7,8 @@ module.exports.sendEmail = (emailData) => {
   return new Promise((resolve, reject) => {
     const transporter = nodemailer.createTransport({
       host: secret.email_host,
-      service: secret.email_service,
+      // ...(false ?
+      //   { service: secret.email_service } : {}),
       port: secret.email_port,
       secure: true,
       auth: {

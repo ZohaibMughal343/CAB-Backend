@@ -57,6 +57,6 @@ router.put(
   MiddlewareValidator.validateProduct(),
   asyncHandler(updateProduct)
 );
-router.post('/price-preview', asyncHandler(getPriceCalculation));
+router.post('/calculate-pricing', asyncHandler(getPriceCalculation));
 
 module.exports = router;

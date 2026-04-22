@@ -1,5 +1,5 @@
-{
-  "name": "server-side",
+{ 
+  "name": "server-side",    
   "version": "1.0.0",
   "description": "Express.js server-side application with authentication, payment processing, and API request handling.",
   "type": "commonjs",

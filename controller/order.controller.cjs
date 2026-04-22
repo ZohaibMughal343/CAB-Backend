@@ -1,19 +1,20 @@
+const { sendOrderConfirmationEmail } = require('../helpers/sendEmail.helper.cjs');
+const { reportTransaction } = require('../controller/referral.controller.cjs');
+const shipmentConfig = require('../config/shipment.cjs');
+const { ApiError } = require('../errors/ApiError.cjs');
+const { secret } = require('../config/secret.cjs');
 const Order = require('../models/Order.cjs');
 const Product = require('../models/Product.cjs');
 const Shipment = require('../models/Shipment.cjs');
-const { secret } = require('../config/secret.cjs');
-const {
-  sendOrderConfirmationEmail,
-} = require('../helpers/sendEmail.helper.cjs');
-const { orderServices } = require('../services/order.service.cjs');
+
+// const inventoryService = require('../services/inventory.service.cjs');
 const shipperService = require('../services/shipper.service.cjs');
-const shipmentConfig = require('../config/shipment.cjs');
-const { synchronizeOrderToZoho } = require('../services/zoho.service.cjs');
-const { ApiError } = require('../errors/ApiError.cjs');
-const dayjs = require('dayjs');
-const utc = require('dayjs/plugin/utc');
+const orderServices = require('../services/order.service.cjs');
+const zohoService = require('../services/zoho.service.cjs');
 
 const stripe = require('stripe')(secret.stripe_secret_key);
+const utc = require('dayjs/plugin/utc');
+const dayjs = require('dayjs');
 dayjs.extend(utc);
 
 async function parseAndPreparePayload(rawBody, file) {
@@ -46,8 +47,8 @@ async function validateProducts(orderItems) {
     }
   }
 
-  if (Array.isArray(orderItems.orderItems)) {
-    for (const item of orderItems.orderItems) {
+  if (Array.isArray(orderItems.orderedItems)) {
+    for (const item of orderItems.orderedItems) {
       const productExists = await Product.findById(item.productId);
       if (!productExists) {
         throw new ApiError(400, `Invalid product ID: ${item.productId}`);
@@ -93,6 +94,8 @@ async function createOrUpdateOrder(orderItems) {
   }
 
   await validateProducts(orderItems);
+  const orderLines = orderServices.getOrderLines(orderItems);
+  // await inventoryService.validateStock(orderLines);
 
   orderItems.orderId = `ORD-${orderItems.orderId}`;
 
@@ -209,11 +212,24 @@ module.exports.createOrder = async (req, res) => {
     return res.status(200).send({ success: true, message: 'Order updated successfully', order: saved });
   }
 
-  synchronizeOrderToZoho(orderItems);
+  zohoService.synchronizeOrderToZoho(orderItems);
 
   res.status(200).send({ success: true, message: 'Order added successfully', order: saved });
 };
-module.exports.createCheckoutSession = async (req, res) => {
+module.exports.createCheckoutSessionWeb = async (req, res) => {
+  const rawOrderId = req.body.orderId;
+  if (!rawOrderId) {
+    throw new ApiError(400, 'orderId is required to create checkout session');
+  }
+  const orderId = String(rawOrderId).startsWith('ORD-') ? rawOrderId : `ORD-${rawOrderId}`;
+
+  const order = await Order.findOne({ orderId }).exec();
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  // await inventoryService.validateStockForOrder(order);
+
   const session = await stripe.checkout.sessions.create({
     payment_method_types: ['card'],
     mode: 'payment',
@@ -230,12 +246,52 @@ module.exports.createCheckoutSession = async (req, res) => {
         quantity: 1, // Since totalPrice covers the full amount
       },
     ],
-    metadata: {
-      // userId: req.user._id.toString(),
-      orderId: req.body.orderId,
-    },
+    metadata: { orderId },
     success_url: `${process.env.NEXT_PUBLIC_APP_URL}/success`,
     cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/checkout`,
+  });
+
+  const url = session.url;
+
+  if (!url) {
+    throw new ApiError(400, 'Failed to create Stripe checkout session');
+  }
+
+  return res.json({ url });
+};
+module.exports.createCheckoutSessionPhp = async (req, res) => {
+  const rawOrderId = req.body.orderId;
+  if (!rawOrderId) {
+    throw new ApiError(400, 'orderId is required to create checkout session');
+  }
+  const orderId = String(rawOrderId).startsWith('ORD-') ? rawOrderId : `ORD-${rawOrderId}`;
+
+  const order = await Order.findOne({ orderId }).exec();
+  if (!order) {
+    throw new ApiError(404, 'Order not found');
+  }
+
+  // await inventoryService.validateStockForOrder(order);
+
+  const session = await stripe.checkout.sessions.create({
+    payment_method_types: ['card'],
+    mode: 'payment',
+    // customer_email: req.user.email || '',
+    line_items: [
+      {
+        price_data: {
+          currency: 'usd',
+          product_data: {
+            name: req.body.items[0].name,
+          },
+          unit_amount: Math.round(Number(req.body.items[0].totalPrice)), // Stripe expects integer (cents)
+        },
+        quantity: 1, // Since totalPrice covers the full amount
+      },
+    ],
+    metadata: { orderId },
+    success_url: `https://createabutton.com?success=true`,
+    cancel_url: `https://createabutton.com?success=false`,
   });
 
   const url = session.url;
@@ -306,6 +362,13 @@ async function handleCheckoutSessionCompleted(session) {
       },
       { new: true }
     );
+
+    await reportTransaction({
+      amountInCents: intent.amount_received,
+      chargeId: intent.latest_charge,
+      promotionCode: intent.metadata?.promotion_code ?? null,
+      productName: intent.metadata?.product_name ?? null,
+    });
 
     // 8️⃣ Send confirmation email (non-blocking)
     await sendOrderConfirmationEmail({

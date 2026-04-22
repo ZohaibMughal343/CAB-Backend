@@ -51,4 +51,12 @@ module.exports.secret = {
   easypost_api_key: process.env.NODE_ENV === 'development'
     ? process.env.EASYPOST_TEST_API_KEY
     : process.env.EASYPOST_API_KEY,
+
+  tolt_api_url: process.env.NODE_ENV === 'development'
+    ? process.env.TOLT_BASE_API_URL
+    : process.env.TOLT_BASE_API_URL,
+
+  tolt_api_key: process.env.NODE_ENV === 'development'
+    ? process.env.TOLT_TEST_API_KEY
+    : process.env.TOLT_LIVE_API_KEY,
 };

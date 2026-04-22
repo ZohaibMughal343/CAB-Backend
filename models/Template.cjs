@@ -29,7 +29,7 @@ const templateSchema = mongoose.Schema(
     },
     templatePrice: {
       type: Number,
-      required: true,
+      required: false,
     },
     templateType: {
       type: String,

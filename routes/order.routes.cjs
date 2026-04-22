@@ -12,7 +12,8 @@ const {
   getOrderCountByIntervalWeekly,
   getTotalSalesByIntervalWeekly,
   getTotalSalesByIntervalMonthly,
-  createCheckoutSession,
+  createCheckoutSessionWeb,
+  createCheckoutSessionPhp,
   getPresonalizedOrders,
 } = require('../controller/order.controller.cjs');
 const verifyToken = require('../middleware/verifyToken.cjs');
@@ -72,7 +73,13 @@ router.post(
 router.post(
   '/create-stripe-session',
   // verifyToken,
-  asyncHandler(createCheckoutSession)
+  asyncHandler(createCheckoutSessionWeb)
+);
+
+router.post(
+  '/create-checkout-session',
+  // verifyToken,
+  asyncHandler(createCheckoutSessionPhp)
 );
 
 // single order

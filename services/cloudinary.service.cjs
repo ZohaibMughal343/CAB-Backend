@@ -1,6 +1,8 @@
-const cloudinary = require('../helpers/cloudinary.helpers.cjs');
+const { Cloudinary } = require('../helpers/cloudinary.helpers.cjs');
 const { secret } = require('../config/secret.cjs');
 const { Readable } = require('stream');
+
+const cloudinary = Cloudinary.getInstance();
 
 const cloudinaryImageUpload = (imageBuffer) => {
   return new Promise((resolve, reject) => {

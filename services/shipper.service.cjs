@@ -437,55 +437,12 @@ const normalizeSize = (raw) => {
     if (raw === null || raw === undefined) {
         throw new Error('Item size is required');
     }
-
-    // Convert to string and do initial cleanup
-    let str = String(raw).trim();
-
-    // Remove common unit suffixes (case insensitive)
-    str = str
-        .replace(/\s*(inch(es)?|in|"|mm|cm)$/i, '')
-        .trim();
-
-    // Replace multiple spaces with single space
-    str = str.replace(/\s+/g, ' ');
-
-    let value;
-
-    // Try to parse mixed number: "2 1/2" or "2-1/2"
-    const mixedPattern = /^(\d+)\s*[- ]\s*(\d+)\/(\d+)$/;
-    const mixedMatch = str.match(mixedPattern);
-
-    if (mixedMatch) {
-        const whole = Number(mixedMatch[1]);
-        const numerator = Number(mixedMatch[2]);
-        const denominator = Number(mixedMatch[3]);
-        value = whole + numerator / denominator;
-    }
-    // Try fraction only: "3/4" or "7/8"
-    else if (str.includes('/')) {
-        const parts = str.split('/');
-        if (parts.length === 2) {
-            const numerator = Number(parts[0].trim());
-            const denominator = Number(parts[1].trim());
-            if (denominator !== 0) {
-                value = numerator / denominator;
-            }
-        }
-    }
-
-    // If not matched as fraction → try normal number
-    if (value === undefined) {
-        // remove any remaining non-numeric junk at the end
-        const cleaned = str.replace(/[^0-9.]/g, '');
-        value = parseFloat(cleaned);
-    }
-
-    // Final validation
+    const str = typeof raw === 'number' ? raw.toString() : String(raw);
+    const cleaned = str.replace(/"/g, '').trim();
+    const value = parseFloat(cleaned);
     if (isNaN(value) || value <= 0) {
-        throw new Error(`Invalid item size: "${raw}"`);
+        throw new Error(`Invalid item size: ${raw}`);
     }
-
-    // Return with 2 decimal places
     return parseFloat(value.toFixed(2));
 };
 

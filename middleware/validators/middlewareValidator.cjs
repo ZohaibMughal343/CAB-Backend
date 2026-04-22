@@ -102,8 +102,8 @@ class MiddlewareValidator {
       .trim()
       .isLength({ min: 2, max: 50 })
       .withMessage(`${field} must be between 2 and 50 characters`)
-      .matches(/^[a-zA-Z\s]+$/)
-      .withMessage(`${field} can only contain letters and spaces`);
+      .matches(/^[a-zA-Z0-9\s]+$/)
+      .withMessage(`${field} can only contain letters, digits and spaces`);
   }
 
   static validateEmail(field = 'email') {
@@ -325,7 +325,7 @@ class MiddlewareValidator {
       // this.validateMongoId('templateCategoryId'),
       this.validateName('name'),
       // body('templateJson', 'Template JSON is required').notEmpty(),
-      this.validatePrice('template_price'),
+      // this.validatePrice('template_price'),
       // this.validateImageUrl('templateThumbnail'),
       // body('templateTags', 'Template tags must be an array').isArray(),
       // this.validateMongoId('userId'),
@@ -442,11 +442,11 @@ class MiddlewareValidator {
           }
         }),
 
-      body('quantity')
-        .notEmpty()
-        .withMessage('Quantity is required')
-        .isInt({ min: 0 })
-        .withMessage('Quantity must be a non-negative integer'),
+      // body('stock')
+      //   .notEmpty()
+      //   .withMessage('Stock is required')
+      //   .isInt({ min: 0 })
+      //   .withMessage('Stock must be a non-negative integer'),
 
       body('sizes').optional().isArray().withMessage('Sizes must be an array'),
 

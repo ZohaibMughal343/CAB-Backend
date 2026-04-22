@@ -1,9 +1,11 @@
 const Template = require('../models/Template.cjs');
-const { login } = require('./user.controller.cjs');
 const { ApiError } = require('../errors/ApiError.cjs');
 const { imageServices } = require('../services/gallary.service.cjs');
 const { cloudinaryServices } = require('../services/cloudinary.service.cjs');
-const cloudinary = require('../helpers/cloudinary.helpers.cjs');
+const { Cloudinary } = require('../helpers/cloudinary.helpers.cjs');
+
+const cloudinary = Cloudinary.getInstance();
+
 // Create template
 const createTemplate = async (req, res, next) => {
   const uploadData = { ...req.body };
@@ -61,7 +63,9 @@ const createTemplate = async (req, res, next) => {
     templateCategoryId: uploadData.category,
     selectedPlan: uploadData.selected_plan,
     templateType: uploadData.template_type,
-    templatePrice: uploadData.template_price,
+    ...(uploadData.template_price !== "undefined" ? {
+      templatePrice: uploadData.template_price
+    } : {}),
     templateTags: tagsArray,
     public_id: imageResult.public_id,
     userId: req.user._id,
@@ -200,7 +204,11 @@ const updateTemplate = async (req, res, next) => {
     updateFields.selectedPlan = updateData.selected_plan;
   }
   if (updateData.template_price) {
-    updateFields.templatePrice = parseFloat(updateData.template_price);
+    if (updateData.selected_plan !== "premium") {
+      updateFields.templatePrice = 0;
+    } else {
+      updateFields.templatePrice = parseFloat(updateData.template_price);
+    }
   }
   if (updateData.template_type) {
     updateFields.templateType = updateData.template_type;

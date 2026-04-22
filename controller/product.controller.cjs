@@ -4,6 +4,14 @@ const { ApiError } = require('../errors/ApiError.cjs');
 const { imageServices } = require('../services/gallary.service.cjs');
 const { PricingCalculator } = require('../services/pricing.service.cjs');
 
+const BUTTON_SIZE_MAPPER = {
+  "1.00": "1 inch",
+  "1.25": "1-1/4 inch",
+  "2.25": "2-1/4 inch",
+  "2.50": "2-1/2 inch",
+  "3.00": "3 inch",
+};
+
 // addAllProducts
 module.exports.addProduct = async (req, res, next) => {
   // Validate required fields
@@ -38,17 +46,17 @@ module.exports.addProduct = async (req, res, next) => {
   }
 
   // Validate prices
-  if (req.body.quantity < 0 || req.body.price < 0 || req.body.discount < 0) {
-    if (req.body.price < 0) {
-      throw new ApiError(400, 'Prices cannot be negative');
-    }
-    if (req.body.discount < 0) {
-      throw new ApiError(400, 'Discount cannot be negative');
-    }
-    if (req.body.quantity < 0) {
-      throw new ApiError(400, 'Quantity cannot be negative');
-    }
-  }
+  // if (req.body.stock < 0 || req.body.price < 0 || req.body.discount < 0) {
+  //   if (req.body.price < 0) {
+  //     throw new ApiError(400, 'Prices cannot be negative');
+  //   }
+  //   if (req.body.discount < 0) {
+  //     throw new ApiError(400, 'Discount cannot be negative');
+  //   }
+  //   if (req.body.stock < 0) {
+  //     throw new ApiError(400, 'Stock cannot be negative');
+  //   }
+  // }
 
   if (req.body.discount > req.body.originalPrice) {
     throw new ApiError(400, 'Discount cannot be greater than original price');
@@ -56,7 +64,11 @@ module.exports.addProduct = async (req, res, next) => {
 
   req.body.category = JSON.parse(req.body.category);
   req.body.backType = JSON.parse(req.body.backType);
-  // req.body.sizes = JSON.parse(req.body.sizes);
+  req.body.sizes = req.body.sizes.map(size => {
+    size.name = BUTTON_SIZE_MAPPER[parseFloat(size.size).toFixed(2)]
+    size.quantityRanges = JSON.parse(size.quantityRanges)
+    return size;
+  });
 
   // Validate category exists
   const categoryExists = await Category.findById(req.body.category.id);
@@ -181,17 +193,17 @@ exports.updateProduct = async (req, res, next) => {
   // }
 
   // Validate prices
-  if (req.body.quantity < 0 || req.body.price < 0 || req.body.discount < 0) {
-    if (req.body.price < 0) {
-      throw new ApiError(400, 'Prices cannot be negative');
-    }
-    if (req.body.discount < 0) {
-      throw new ApiError(400, 'Discount cannot be negative');
-    }
-    if (req.body.quantity < 0) {
-      throw new ApiError(400, 'Quantity cannot be negative');
-    }
-  }
+  // if (req.body.stock < 0 || req.body.price < 0 || req.body.discount < 0) {
+  //   if (req.body.price < 0) {
+  //     throw new ApiError(400, 'Prices cannot be negative');
+  //   }
+  //   if (req.body.discount < 0) {
+  //     throw new ApiError(400, 'Discount cannot be negative');
+  //   }
+  //   if (req.body.stock < 0) {
+  //     throw new ApiError(400, 'Stock cannot be negative');
+  //   }
+  // }
 
   if (req.body.discount > req.body.originalPrice) {
     throw new ApiError(400, 'Discount cannot be greater than original price');
@@ -199,7 +211,11 @@ exports.updateProduct = async (req, res, next) => {
 
   req.body.category = JSON.parse(req.body.category);
   req.body.backType = JSON.parse(req.body.backType);
-  // req.body.sizes = JSON.parse(req.body.sizes);
+  req.body.sizes = req.body.sizes.map(size => {
+    size.name = BUTTON_SIZE_MAPPER[parseFloat(size.size).toFixed(2)]
+    size.quantityRanges = JSON.parse(size.quantityRanges)
+    return size;
+  });
 
   // Validate category exists
   const categoryExists = await Category.findById(req.body.category.id);
@@ -254,7 +270,7 @@ exports.getProductByElement = async (req, res, next) => {
 };
 
 exports.getPriceCalculation = async (req, res, next) => {
-  const { productId, quantity, sizeId, backTypeId, templatePrice } = req.body;
+  const { productId, quantity, sizeId, backTypeId, templatePrice, referralCode } = req.body;
   if (!productId) {
     return res
       .status(400)
@@ -267,18 +283,26 @@ exports.getPriceCalculation = async (req, res, next) => {
     sizeId,
     backTypeId,
     templatePrice: templatePrice || 0,
+    referralCode: referralCode || null,
   });
 
   res.json({
     success: true,
 
-    unitPrice: calculation.unitPrice,
-    unitPriceCents: calculation.unitPriceCents,
+    baseUnitPrice: calculation.baseUnitPrice,
+    lastUnitPrice: calculation.finalUnitPrice,
 
-    total: calculation.total,
-    totalCents: calculation.totalCents,
+    templatePrice: calculation.templatePrice,
+    backTypePrice: calculation.backTypePrice,
 
-    totalDiscountCents: calculation.totalDiscountCents,
-    discountPercentage: calculation.discountPercentage,
+    subTotal: calculation.subtotal,
+    totalAmount: calculation.total,
+
+    totalDiscountAmount: calculation.totalDiscount,
+    totalDiscountPercent: calculation.discountPercent,
+
+    referralDiscountType: calculation.referralDiscountType,
+    referralDiscountPercent: calculation.referralDiscountPercent,
+    referralDiscountAmount: calculation.referralDiscountAmount,
   });
 };

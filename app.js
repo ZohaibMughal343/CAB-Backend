@@ -9,6 +9,9 @@ const cors = require('cors');
 
 // internal
 const corsOptions = require('./config/corsOptions.cjs');
+const bootstrap = require('./config/bootstrap.cjs');
+bootstrap();
+
 const urlVersioning = require('./middleware/apiVersioning.cjs');
 const globalErrorHandler = require('./middleware/global-error-handler.cjs');
 const { generalLimiter } = require('./middleware/expresslimit.cjs');
@@ -31,13 +34,8 @@ const elementRouter = require('./routes/element.routes.cjs');
 const projectRouter = require('./routes/project.routes.cjs');
 const shipmentRouter = require('./routes/shipment.routes.cjs');
 const feedbackRouter = require('./routes/feedback.routes.cjs');
+const referralRouter = require('./routes/referral.routes.cjs');
 const integrationRouter = require('./routes/integration.routes.cjs');
-
-// Importing cron job to cancel unpaid orders after 24 hours
-const { startCleanupJob } = require('./jobs/cron/cleanup.cron');
-
-// Starting cron jobs to cancel unpaid orders after 24 hours
-startCleanupJob();
 
 // Initializing an Express application instance
 const app = express();
@@ -68,6 +66,7 @@ const orderController = require('./controller/order.controller.cjs');
 const {
   handleEasyPostWebhook,
 } = require('./controller/shipment.controller.cjs');
+const Cloudinary = require('./helpers/cloudinary.helpers.cjs');
 
 // Apply Stripe Webhook Middleware
 app.post(
@@ -129,6 +128,7 @@ app.use('/api/v1/template-categories', templateCategoryRouter); //limiter inside
 app.use('/api/v1/paid-templates', templatePaidRouter); //limiter inside route
 app.use('/api/v1/project', projectRouter); //limiter inside route
 app.use('/api/v1/feedback', feedbackRouter); //limiter inside route
+app.use('/api/v1/referral', referralRouter); //limiter inside route
 app.use('/api/v1/shipments', shipmentRouter); //limiter inside route
 
 app.use('/api/v1/integrations', integrationRouter); //limiter inside route
